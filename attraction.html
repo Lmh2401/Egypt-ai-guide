@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>景点详情 - 埃及导览</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Splide CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css">
+    
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts.js -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <style>
+        :root {
+            --desert-gold: #D4A574;
+            --deep-sand: #B8956A;
+            --egyptian-blue: #1E4D6B;
+            --nile-green: #2E8B57;
+            --ivory: #F5F5DC;
+            --dark-brown: #8B4513;
+            --sunset-orange: #FF8C42;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--ivory) 0%, var(--desert-gold) 50%, var(--deep-sand) 100%);
+            min-height: 100vh;
+        }
+        
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            background: linear-gradient(45deg, var(--desert-gold), var(--egyptian-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .decorative-title {
+            font-family: 'Cinzel', serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 165, 116, 0.3);
+        }
+        
+        .attraction-image {
+            height: 400px;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+        
+        .highlight-card {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .highlight-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 30px rgba(212, 165, 116, 0.3);
+        }
+        
+        .audio-controls {
+            background: linear-gradient(45deg, var(--sunset-orange), var(--desert-gold));
+        }
+        
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.3);
+            height: 4px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: white;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .splide__slide img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        
+        .volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.3);
+            height: 4px;
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .floating-back {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            z-index: 50;
+        }
+        
+        @media (max-width: 768px) {
+            .floating-back {
+                top: 80px;
+                left: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-40 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="decorative-title text-xl font-semibold text-gray-800">🇪🇬 埃及导览</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">探索</a>
+                    <a href="attraction.html" class="text-orange-600 font-medium">景点</a>
+                    <a href="guide.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">导览</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Floating Back Button -->
+    <div class="floating-back">
+        <button onclick="goBack()" class="glass-card p-3 rounded-full text-gray-700 hover:text-orange-600 transition-colors">
+            ← 返回
+        </button>
+    </div>
+    
+    <!-- Main Content -->
+    <main class="pt-20 pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- Image Gallery Section -->
+            <section class="mb-12">
+                <div class="splide" id="image-gallery">
+                    <div class="splide__track">
+                        <ul class="splide__list" id="gallery-slides">
+                            <!-- Images will be loaded here -->
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Attraction Info Section -->
+            <section class="mb-12">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Main Info -->
+                    <div class="lg:col-span-2">
+                        <div class="glass-card p-8 rounded-2xl">
+                            <h1 class="hero-title text-4xl md:text-5xl font-bold mb-4" id="attraction-name">
+                                加载中...
+                            </h1>
+                            <p class="text-lg text-gray-600 mb-6" id="attraction-location">
+                                位置信息加载中...
+                            </p>
+                            <div class="prose prose-lg max-w-none text-gray-700" id="attraction-description">
+                                <p>描述信息加载中...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Audio Controls -->
+                    <div class="lg:col-span-1">
+                        <div class="glass-card p-6 rounded-2xl audio-controls text-white">
+                            <h3 class="text-xl font-semibold mb-6 flex items-center">
+                                🎙️ 语音导览
+                            </h3>
+                            
+                            <!-- Language Selection -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium mb-2">语言选择</label>
+                                <select id="language-select" class="w-full p-3 rounded-lg text-gray-800 bg-white bg-opacity-90">
+                                    <option value="zh-CN">中文</option>
+                                    <option value="en-US">English</option>
+                                    <option value="ar-SA">العربية</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Play Controls -->
+                            <div class="mb-6">
+                                <div class="flex items-center justify-center space-x-4 mb-4">
+                                    <button id="play-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 p-4 rounded-full transition-colors">
+                                        ▶️
+                                    </button>
+                                    <button id="pause-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 p-4 rounded-full transition-colors">
+                                        ⏸️
+                                    </button>
+                                    <button id="stop-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 p-4 rounded-full transition-colors">
+                                        ⏹️
+                                    </button>
+                                </div>
+                                
+                                <!-- Progress Bar -->
+                                <div class="progress-bar mb-2">
+                                    <div class="progress-fill" id="progress-fill"></div>
+                                </div>
+                                <div class="text-sm text-center opacity-75" id="time-display">
+                                    00:00 / 00:00
+                                </div>
+                            </div>
+                            
+                            <!-- Volume Control -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium mb-2">音量调节</label>
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-sm">🔈</span>
+                                    <input type="range" id="volume-slider" class="flex-1 volume-slider" min="0" max="100" value="70">
+                                    <span class="text-sm">🔊</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Speed Control -->
+                            <div>
+                                <label class="block text-sm font-medium mb-2">播放速度</label>
+                                <select id="speed-select" class="w-full p-3 rounded-lg text-gray-800 bg-white bg-opacity-90">
+                                    <option value="0.5">0.5x 慢速</option>
+                                    <option value="0.8" selected>0.8x 较慢</option>
+                                    <option value="1.0">1.0x 正常</option>
+                                    <option value="1.2">1.2x 较快</option>
+                                    <option value="1.5">1.5x 快速</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- History Section -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-6">历史背景</h2>
+                    <div class="prose prose-lg max-w-none text-gray-700" id="attraction-history">
+                        <p>历史信息加载中...</p>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Highlights Section -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-8">知名看点</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="highlights-grid">
+                        <!-- Highlights will be loaded here -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Statistics Section -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-6">数据统计</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <div id="visitor-chart" style="height: 300px;"></div>
+                        </div>
+                        <div>
+                            <div id="rating-chart" style="height: 300px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Related Attractions -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-8">相关推荐</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="related-attractions">
+                        <!-- Related attractions will be loaded here -->
+                    </div>
+                </div>
+            </section>
+            
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="py-12 px-4 bg-gray-800 text-white">
+        <div class="max-w-7xl mx-auto text-center">
+            <h3 class="decorative-title text-2xl font-semibold mb-4">埃及导览</h3>
+            <p class="text-gray-300 mb-6">探索古埃及文明，感受千年历史的魅力</p>
+            <p class="text-gray-400 text-sm">© 2025 埃及导览应用. 让每一次旅行都充满文化发现.</p>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <script src="main.js"></script>
+    <script>
+        // 景点详情页面特定功能
+        let currentAttraction = null;
+        let isPlaying = false;
+        let currentTime = 0;
+        let totalDuration = 120; // 假设2分钟
+        let playInterval = null;
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAttractionDetails();
+            initializeAudioControls();
+            initializeImageGallery();
+        });
+        
+        // 加载景点详情
+        function loadAttractionDetails() {
+            const attractionId = localStorage.getItem('selectedAttraction') || 'giza-pyramids';
+            currentAttraction = attractions.find(a => a.id === attractionId) || attractions[0];
+            
+            // 更新页面内容
+            document.getElementById('attraction-name').textContent = currentAttraction.name;
+            document.getElementById('attraction-location').textContent = currentAttraction.location;
+            document.getElementById('attraction-description').innerHTML = `<p>${currentAttraction.description}</p>`;
+            document.getElementById('attraction-history').innerHTML = `<p>${currentAttraction.history}</p>`;
+            
+            // 加载亮点
+            loadHighlights();
+            
+            // 加载相关推荐
+            loadRelatedAttractions();
+            
+            // 初始化图表
+            initializeCharts();
+        }
+        
+        // 加载亮点
+        function loadHighlights() {
+            const grid = document.getElementById('highlights-grid');
+            grid.innerHTML = '';
+            
+            currentAttraction.highlights.forEach((highlight, index) => {
+                const [title, description] = highlight.split(' - ');
+                
+                const card = document.createElement('div');
+                card.className = 'highlight-card p-6 rounded-xl shadow-lg';
+                card.innerHTML = `
+                    <div class="text-2xl mb-3">${getHighlightIcon(index)}</div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-2">${title}</h3>
+                    <p class="text-gray-600 text-sm">${description || '详细信息请听语音导览'}</p>
+                    <button onclick="speakHighlight('${title}', '${description}')" 
+                            class="mt-4 text-orange-600 hover:text-orange-700 text-sm font-medium">
+                        🔊 语音介绍
+                    </button>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+        
+        // 获取亮点图标
+        function getHighlightIcon(index) {
+            const icons = ['🏛️', '🗿', '🎨', '⭐', '🏺', '⚱️', '🔮', '📜'];
+            return icons[index] || '✨';
+        }
+        
+        // 语音介绍亮点
+        function speakHighlight(title, description) {
+            const text = `${title}。${description}。这是${currentAttraction.name}的重要看点之一。`;
+            speakText(text);
+        }
+        
+        // 加载相关推荐
+        function loadRelatedAttractions() {
+            const container = document.getElementById('related-attractions');
+            container.innerHTML = '';
+            
+            const related = attractions.filter(a => a.id !== currentAttraction.id).slice(0, 4);
+            
+            related.forEach(attraction => {
+                const card = document.createElement('div');
+                card.className = 'highlight-card rounded-xl overflow-hidden shadow-lg cursor-pointer';
+                card.onclick = () => viewAttraction(attraction.id);
+                
+                card.innerHTML = `
+                    <img src="${attraction.image}" alt="${attraction.name}" class="w-full h-32 object-cover">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-gray-800 mb-1">${attraction.name}</h3>
+                        <p class="text-xs text-gray-500 mb-2">${attraction.location}</p>
+                        <p class="text-xs text-gray-600 line-clamp-2">${attraction.description.substring(0, 60)}...</p>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // 初始化音频控制
+        function initializeAudioControls() {
+            const playBtn = document.getElementById('play-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const stopBtn = document.getElementById('stop-btn');
+            const volumeSlider = document.getElementById('volume-slider');
+            const speedSelect = document.getElementById('speed-select');
+            const languageSelect = document.getElementById('language-select');
+            
+            playBtn.addEventListener('click', playAudio);
+            pauseBtn.addEventListener('click', pauseAudio);
+            stopBtn.addEventListener('click', stopAudio);
+            
+            // 音量控制
+            volumeSlider.addEventListener('input', function() {
+                // 设置语音合成音量
+                const volume = this.value / 100;
+                // 这里可以设置语音合成的音量
+            });
+            
+            // 播放速度控制
+            speedSelect.addEventListener('change', function() {
+                // 设置语音合成速度
+                const rate = parseFloat(this.value);
+                // 这里可以设置语音合成的速度
+            });
+        }
+        
+        // 播放音频
+        function playAudio() {
+            if (!isPlaying) {
+                isPlaying = true;
+                const language = document.getElementById('language-select').value;
+                const rate = parseFloat(document.getElementById('speed-select').value);
+                
+                speakText(currentAttraction.audioText, language, rate);
+                
+                // 开始进度更新
+                playInterval = setInterval(updateProgress, 1000);
+                
+                // 更新按钮状态
+                document.getElementById('play-btn').style.opacity = '0.5';
+            }
+        }
+        
+        // 暂停音频
+        function pauseAudio() {
+            if (isPlaying) {
+                isPlaying = false;
+                speechSynthesis.pause();
+                clearInterval(playInterval);
+                document.getElementById('play-btn').style.opacity = '1';
+            }
+        }
+        
+        // 停止音频
+        function stopAudio() {
+            isPlaying = false;
+            currentTime = 0;
+            speechSynthesis.cancel();
+            clearInterval(playInterval);
+            updateProgressDisplay();
+            document.getElementById('play-btn').style.opacity = '1';
+        }
+        
+        // 更新进度
+        function updateProgress() {
+            if (isPlaying) {
+                currentTime += 1;
+                if (currentTime >= totalDuration) {
+                    stopAudio();
+                } else {
+                    updateProgressDisplay();
+                }
+            }
+        }
+        
+        // 更新进度显示
+        function updateProgressDisplay() {
+            const progressFill = document.getElementById('progress-fill');
+            const timeDisplay = document.getElementById('time-display');
+            
+            const progress = (currentTime / totalDuration) * 100;
+            progressFill.style.width = progress + '%';
+            
+            const currentTimeFormatted = formatTime(currentTime);
+            const totalTimeFormatted = formatTime(totalDuration);
+            timeDisplay.textContent = `${currentTimeFormatted} / ${totalTimeFormatted}`;
+        }
+        
+        // 格式化时间
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        // 初始化图片画廊
+        function initializeImageGallery() {
+            // 生成多个景点图片（实际应用中可以从API获取）
+            const galleryImages = [
+                currentAttraction.image,
+                ...generateRelatedImages(currentAttraction.id)
+            ];
+            
+            const slidesContainer = document.getElementById('gallery-slides');
+            slidesContainer.innerHTML = '';
+            
+            galleryImages.forEach(image => {
+                const slide = document.createElement('li');
+                slide.className = 'splide__slide';
+                slide.innerHTML = `<img src="${image}" alt="${currentAttraction.name}">`;
+                slidesContainer.appendChild(slide);
+            });
+            
+            // 初始化Splide轮播
+            new Splide('#image-gallery', {
+                type: 'loop',
+                autoplay: true,
+                interval: 4000,
+                pauseOnHover: true,
+                arrows: true,
+                pagination: true,
+                cover: true,
+                height: '400px'
+            }).mount();
+        }
+        
+        // 生成相关图片
+        function generateRelatedImages(attractionId) {
+            const imageMap = {
+                'giza-pyramids': [
+                    'https://kimi-web-img.moonshot.cn/img/baike.baidu.com/item/%E5%90%89%E8%90%A8%E9%87%91%E5%AD%97%E5%A1%94%E7%BE%A4/2956703',
+                    'https://kimi-web-img.moonshot.cn/img/ciaotw.com/2025/06/07/egypt-travel-pyramids-of-giza-sphinx-guide/'
+                ],
+                'abu-simbel': [
+                    'https://kimi-web-img.moonshot.cn/img/dewonder.travel/%E9%98%BF%E5%B8%83%E8%BE%9B%E8%B2%9D%E7%A5%9E%E6%AE%BF/',
+                    'https://kimi-web-img.moonshot.cn/img/ninetyroadtravel.com/egypt/abu-simbel-temples/'
+                ],
+                'valley-kings': [
+                    'https://kimi-web-img.moonshot.cn/img/www.xinhuanet.com/photo/20251004/0073346ad00a4621aa8ad8560f8c7353/c.html'
+                ],
+                'queen-valley': [
+                    'https://kimi-web-img.moonshot.cn/img/www.icm.gov.mo/academics/cn/events/145'
+                ],
+                'dendera-temple': [
+                    'https://kimi-web-img.moonshot.cn/img/hk.trip.com/moments/theme/poi-dendera-temple-of-hathor-18696816-guides-993135/',
+                    'https://kimi-web-img.moonshot.cn/img/blog.travelhackfun.com/temple-of-dendera/'
+                ]
+            };
+            
+            return imageMap[attractionId] || [];
+        }
+        
+        // 初始化图表
+        function initializeCharts() {
+            // 游客数量图表
+            const visitorChart = echarts.init(document.getElementById('visitor-chart'));
+            const visitorOption = {
+                title: {
+                    text: '年度游客数量',
+                    textStyle: { color: '#374151' }
+                },
+                tooltip: { trigger: 'axis' },
+                xAxis: {
+                    type: 'category',
+                    data: ['2019', '2020', '2021', '2022', '2023', '2024']
+                },
+                yAxis: { type: 'value' },
+                series: [{
+                    data: [1200000, 300000, 450000, 800000, 1100000, 1300000],
+                    type: 'line',
+                    smooth: true,
+                    itemStyle: { color: '#FF8C42' },
+                    areaStyle: { color: 'rgba(255, 140, 66, 0.1)' }
+                }]
+            };
+            visitorChart.setOption(visitorOption);
+            
+            // 评分图表
+            const ratingChart = echarts.init(document.getElementById('rating-chart'));
+            const ratingOption = {
+                title: {
+                    text: '游客评分分布',
+                    textStyle: { color: '#374151' }
+                },
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: '70%',
+                    data: [
+                        { value: 65, name: '5星', itemStyle: { color: '#D4A574' } },
+                        { value: 25, name: '4星', itemStyle: { color: '#B8956A' } },
+                        { value: 7, name: '3星', itemStyle: { color: '#8B4513' } },
+                        { value: 3, name: '2星以下', itemStyle: { color: '#666' } }
+                    ],
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            };
+            ratingChart.setOption(ratingOption);
+            
+            // 响应式调整
+            window.addEventListener('resize', () => {
+                visitorChart.resize();
+                ratingChart.resize();
+            });
+        }
+        
+        // 返回上一页
+        function goBack() {
+            window.history.back();
+        }
+        
+        // 语音合成功能增强版
+        function speakText(text, lang = 'zh-CN', rate = 0.8) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                utterance.rate = rate;
+                utterance.pitch = 1;
+                utterance.volume = document.getElementById('volume-slider').value / 100;
+                
+                utterance.onend = function() {
+                    document.getElementById('play-btn').style.opacity = '1';
+                    isPlaying = false;
+                    clearInterval(playInterval);
+                };
+                
+                speechSynthesis.speak(utterance);
+            }
+        }
+    </script>
+</body>
+</html>

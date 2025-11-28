@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>埃及导览 - 探索古埃及文明</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Splide CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css">
+    
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- PIXI.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.2.4/pixi.min.js"></script>
+    
+    <style>
+        :root {
+            --desert-gold: #D4A574;
+            --deep-sand: #B8956A;
+            --egyptian-blue: #1E4D6B;
+            --nile-green: #2E8B57;
+            --ivory: #F5F5DC;
+            --dark-brown: #8B4513;
+            --sunset-orange: #FF8C42;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--ivory) 0%, var(--desert-gold) 50%, var(--deep-sand) 100%);
+            min-height: 100vh;
+        }
+        
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            background: linear-gradient(45deg, var(--desert-gold), var(--egyptian-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .decorative-title {
+            font-family: 'Cinzel', serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 165, 116, 0.3);
+        }
+        
+        .egyptian-pattern {
+            background-image: 
+                radial-gradient(circle at 25% 25%, var(--desert-gold) 2px, transparent 2px),
+                radial-gradient(circle at 75% 75%, var(--deep-sand) 1px, transparent 1px);
+            background-size: 40px 40px;
+            opacity: 0.1;
+        }
+        
+        .map-container {
+            height: 400px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .attraction-card {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .attraction-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(212, 165, 116, 0.3);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--sunset-orange), var(--desert-gold));
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 140, 66, 0.3);
+        }
+        
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .content-section {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .hero-image {
+            background-image: url('resources/pyramid-hero.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        
+        .text-shadow {
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Particles Background -->
+    <div class="floating-particles" id="particles"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="decorative-title text-xl font-semibold text-gray-800">🇪🇬 埃及导览</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">探索</a>
+                    <a href="attraction.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">景点</a>
+                    <a href="guide.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">导览</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section -->
+    <section class="hero-image min-h-screen flex items-center justify-center relative overflow-hidden">
+        <div class="egyptian-pattern absolute inset-0"></div>
+        <div class="content-section text-center px-4 max-w-4xl mx-auto">
+            <h1 class="hero-title text-5xl md:text-7xl font-bold mb-6 animate-fade-in">
+                探索古埃及的神秘文明
+            </h1>
+            <p class="text-xl md:text-2xl text-white mb-8 text-shadow animate-slide-up">
+                智能语音导览，带您穿越时空，感受法老王朝的永恒魅力
+            </p>
+            <button class="btn-primary text-white px-8 py-4 rounded-full text-lg font-semibold animate-bounce-slow" onclick="scrollToExplore()">
+                开始探索 🏺
+            </button>
+        </div>
+    </section>
+    
+    <!-- Map Section -->
+    <section class="content-section py-20 px-4" id="explore">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="decorative-title text-4xl font-bold text-gray-800 mb-4">埃及古迹地图</h2>
+                <p class="text-lg text-gray-600">点击地图标记探索各个神秘古迹</p>
+            </div>
+            
+            <div class="map-container glass-card" id="map"></div>
+            
+            <!-- Location Status -->
+            <div class="mt-6 text-center">
+                <div class="glass-card inline-block px-6 py-3 rounded-full">
+                    <span class="text-gray-700 font-medium">
+                        <span id="location-status">📍 正在获取您的位置...</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Attractions Grid -->
+    <section class="content-section py-20 px-4 bg-white bg-opacity-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="decorative-title text-4xl font-bold text-gray-800 mb-4">著名古迹</h2>
+                <p class="text-lg text-gray-600">探索埃及最著名的古代建筑奇迹</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="attractions-grid">
+                <!-- Attractions will be loaded here -->
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section class="content-section py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="decorative-title text-4xl font-bold text-gray-800 mb-4">应用特色</h2>
+                <p class="text-lg text-gray-600">让您的埃及之旅更加丰富多彩</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass-card p-8 rounded-2xl text-center hover-scale">
+                    <div class="text-4xl mb-4">🎙️</div>
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">智能语音导览</h3>
+                    <p class="text-gray-600">专业解说员录制，支持多语言，让您深入了解每个景点的历史故事</p>
+                </div>
+                
+                <div class="glass-card p-8 rounded-2xl text-center hover-scale">
+                    <div class="text-4xl mb-4">📍</div>
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">精准定位服务</h3>
+                    <p class="text-gray-600">基于GPS的智能推荐，自动播放附近景点的详细介绍</p>
+                </div>
+                
+                <div class="glass-card p-8 rounded-2xl text-center hover-scale">
+                    <div class="text-4xl mb-4">🏛️</div>
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">深度文化解读</h3>
+                    <p class="text-gray-600">详细介绍壁画、雕塑的艺术价值和历史意义，让文化之旅更有意义</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="content-section py-12 px-4 bg-gray-800 text-white">
+        <div class="max-w-7xl mx-auto text-center">
+            <h3 class="decorative-title text-2xl font-semibold mb-4">埃及导览</h3>
+            <p class="text-gray-300 mb-6">探索古埃及文明，感受千年历史的魅力</p>
+            <p class="text-gray-400 text-sm">© 2025 埃及导览应用. 让每一次旅行都充满文化发现.</p>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

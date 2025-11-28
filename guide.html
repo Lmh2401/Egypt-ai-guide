@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时导览 - 埃及导览</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts.js -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <style>
+        :root {
+            --desert-gold: #D4A574;
+            --deep-sand: #B8956A;
+            --egyptian-blue: #1E4D6B;
+            --nile-green: #2E8B57;
+            --ivory: #F5F5DC;
+            --dark-brown: #8B4513;
+            --sunset-orange: #FF8C42;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--ivory) 0%, var(--desert-gold) 50%, var(--deep-sand) 100%);
+            min-height: 100vh;
+        }
+        
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            background: linear-gradient(45deg, var(--desert-gold), var(--egyptian-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .decorative-title {
+            font-family: 'Cinzel', serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 165, 116, 0.3);
+        }
+        
+        .map-container {
+            height: 500px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-searching {
+            background: #fbbf24;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-found {
+            background: #34d399;
+        }
+        
+        .status-error {
+            background: #f87171;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .nearby-card {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .nearby-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 30px rgba(212, 165, 116, 0.3);
+        }
+        
+        .audio-controls {
+            background: linear-gradient(45deg, var(--sunset-orange), var(--desert-gold));
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            stroke-dasharray: 283;
+            stroke-dashoffset: 283;
+            transition: stroke-dashoffset 0.3s ease;
+        }
+        
+        .route-line {
+            stroke: #FF8C42;
+            stroke-width: 3;
+            stroke-dasharray: 10, 5;
+            animation: dash 2s linear infinite;
+        }
+        
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -15;
+            }
+        }
+        
+        .achievement-badge {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #8B4513;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+        }
+        
+        .floating-guide {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+        }
+        
+        @media (max-width: 768px) {
+            .floating-guide {
+                bottom: 80px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-40 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="decorative-title text-xl font-semibold text-gray-800">🇪🇬 埃及导览</h1>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="index.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">探索</a>
+                    <a href="attraction.html" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">景点</a>
+                    <a href="guide.html" class="text-orange-600 font-medium">导览</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="pt-20 pb-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- Header Section -->
+            <section class="mb-8">
+                <div class="text-center">
+                    <h1 class="hero-title text-4xl md:text-5xl font-bold mb-4">实时语音导览</h1>
+                    <p class="text-lg text-gray-600 mb-6">基于您的位置自动播放景点介绍</p>
+                    
+                    <!-- Status Bar -->
+                    <div class="glass-card inline-block px-6 py-3 rounded-full mb-6">
+                        <span class="status-indicator status-searching" id="gps-status"></span>
+                        <span class="text-gray-700 font-medium" id="location-text">
+                            正在获取您的位置...
+                        </span>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Map and Controls Section -->
+            <section class="mb-12">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Map -->
+                    <div class="lg:col-span-2">
+                        <div class="glass-card p-4 rounded-2xl">
+                            <div class="map-container" id="guide-map"></div>
+                            
+                            <!-- Map Controls -->
+                            <div class="mt-4 flex flex-wrap gap-3">
+                                <button id="center-user-btn" class="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-orange-600 transition-colors">
+                                    📍 定位我
+                                </button>
+                                <button id="toggle-auto-play" class="bg-green-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-600 transition-colors">
+                                    🎙️ 自动播放
+                                </button>
+                                <button id="show-route-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-600 transition-colors">
+                                    🗺️ 显示路线
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Audio Controls -->
+                    <div class="lg:col-span-1">
+                        <div class="glass-card p-6 rounded-2xl audio-controls text-white mb-6">
+                            <h3 class="text-xl font-semibold mb-6 flex items-center">
+                                🎙️ 导览控制
+                            </h3>
+                            
+                            <!-- Current Attraction -->
+                            <div class="mb-6 p-4 bg-white bg-opacity-20 rounded-lg">
+                                <h4 class="font-semibold mb-2">当前景点</h4>
+                                <p class="text-sm opacity-90" id="current-attraction">
+                                    暂无
+                                </p>
+                                <p class="text-xs opacity-75 mt-1" id="current-distance">
+                                    距离: --
+                                </p>
+                            </div>
+                            
+                            <!-- Play Controls -->
+                            <div class="mb-6">
+                                <div class="flex items-center justify-center space-x-4 mb-4">
+                                    <button id="guide-play-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 p-4 rounded-full transition-colors">
+                                        ▶️
+                                    </button>
+                                    <button id="guide-pause-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 p-4 rounded-full transition-colors">
+                                        ⏸️
+                                    </button>
+                                    <button id="guide-stop-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 p-4 rounded-full transition-colors">
+                                        ⏹️
+                                    </button>
+                                </div>
+                                
+                                <!-- Progress Circle -->
+                                <div class="flex justify-center mb-4">
+                                    <div class="relative">
+                                        <svg class="progress-ring w-20 h-20">
+                                            <circle class="progress-ring-circle" stroke="white" stroke-width="4" 
+                                                    fill="transparent" r="45" cx="40" cy="40" id="progress-circle"/>
+                                        </svg>
+                                        <div class="absolute inset-0 flex items-center justify-center text-sm font-semibold" id="progress-text">
+                                            0%
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Time Display -->
+                                <div class="text-sm text-center opacity-75" id="guide-time-display">
+                                    00:00 / 00:00
+                                </div>
+                            </div>
+                            
+                            <!-- Settings -->
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">语言</label>
+                                    <select id="guide-language" class="w-full p-3 rounded-lg text-gray-800 bg-white bg-opacity-90">
+                                        <option value="zh-CN">中文</option>
+                                        <option value="en-US">English</option>
+                                        <option value="ar-SA">العربية</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">播放速度</label>
+                                    <select id="guide-speed" class="w-full p-3 rounded-lg text-gray-800 bg-white bg-opacity-90">
+                                        <option value="0.5">0.5x</option>
+                                        <option value="0.8" selected>0.8x</option>
+                                        <option value="1.0">1.0x</option>
+                                        <option value="1.2">1.2x</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">自动播放距离</label>
+                                    <select id="auto-play-distance" class="w-full p-3 rounded-lg text-gray-800 bg-white bg-opacity-90">
+                                        <option value="50">50米</option>
+                                        <option value="100" selected>100米</option>
+                                        <option value="200">200米</option>
+                                        <option value="500">500米</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Actions -->
+                        <div class="space-y-3">
+                            <button id="emergency-btn" class="w-full bg-red-500 text-white p-3 rounded-lg hover:bg-red-600 transition-colors">
+                                🚨 紧急联系
+                            </button>
+                            <button id="share-location-btn" class="w-full bg-purple-500 text-white p-3 rounded-lg hover:bg-purple-600 transition-colors">
+                                📤 分享位置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Nearby Attractions -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-8">附近景点</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="nearby-attractions">
+                        <!-- Nearby attractions will be loaded here -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Progress Tracking -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-8">游览进度</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <!-- Stats Cards -->
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-orange-600 mb-2" id="visited-count">0</div>
+                            <div class="text-gray-600">已访问景点</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-blue-600 mb-2" id="total-distance">0</div>
+                            <div class="text-gray-600">总距离(公里)</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-green-600 mb-2" id="total-time">0</div>
+                            <div class="text-gray-600">游览时间(小时)</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-purple-600 mb-2" id="achievements-count">0</div>
+                            <div class="text-gray-600">获得成就</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Chart -->
+                    <div class="mb-8">
+                        <div id="progress-chart" style="height: 300px;"></div>
+                    </div>
+                    
+                    <!-- Achievements -->
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">成就徽章</h3>
+                        <div class="flex flex-wrap gap-4" id="achievements-grid">
+                            <!-- Achievement badges will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Route Planning -->
+            <section class="mb-12">
+                <div class="glass-card p-8 rounded-2xl">
+                    <h2 class="decorative-title text-3xl font-bold text-gray-800 mb-8">路线规划</h2>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Route Options -->
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">推荐路线</h3>
+                            <div class="space-y-4" id="route-options">
+                                <!-- Route options will be loaded here -->
+                            </div>
+                        </div>
+                        
+                        <!-- Route Statistics -->
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4">路线统计</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-4 bg-white bg-opacity-50 rounded-lg">
+                                    <span class="text-gray-700">总距离</span>
+                                    <span class="font-semibold" id="route-distance">--</span>
+                                </div>
+                                <div class="flex justify-between items-center p-4 bg-white bg-opacity-50 rounded-lg">
+                                    <span class="text-gray-700">预计时间</span>
+                                    <span class="font-semibold" id="route-duration">--</span>
+                                </div>
+                                <div class="flex justify-between items-center p-4 bg-white bg-opacity-50 rounded-lg">
+                                    <span class="text-gray-700">景点数量</span>
+                                    <span class="font-semibold" id="route-attractions">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </div>
+    </main>
+    
+    <!-- Floating Guide Button -->
+    <div class="floating-guide">
+        <button id="floating-guide-btn" class="glass-card p-4 rounded-full text-gray-700 hover:text-orange-600 transition-colors shadow-lg">
+                            <span class="text-2xl">🗺️</span>
+        </button>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="py-12 px-4 bg-gray-800 text-white">
+        <div class="max-w-7xl mx-auto text-center">
+            <h3 class="decorative-title text-2xl font-semibold mb-4">埃及导览</h3>
+            <p class="text-gray-300 mb-6">探索古埃及文明，感受千年历史的魅力</p>
+            <p class="text-gray-400 text-sm">© 2025 埃及导览应用. 让每一次旅行都充满文化发现.</p>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="main.js"></script>
+    <script>
+        // 导览页面特定功能
+        let guideMap;
+        let userLocationMarker;
+        let routeLine;
+        let autoPlayEnabled = false;
+        let visitedAttractions = new Set();
+        let startTime = Date.now();
+        let currentRoute = null;
+        
+        // 成就系统
+        const achievements = [
+            { id: 'first-visit', name: '初次探索', icon: '🏛️', description: '访问第一个景点' },
+            { id: 'three-attractions', name: '文化探索者', icon: '🗿', description: '访问3个景点' },
+            { id: 'all-attractions', name: '埃及通', icon: '👑', description: '访问所有景点' },
+            { id: 'long-distance', name: '远行探索者', icon: '🚶', description: '行走超过5公里' },
+            { id: 'time-master', name: '时间旅行者', icon: '⏰', description: '游览超过4小时' }
+        ];
+        
+        let unlockedAchievements = new Set();
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeGuideMap();
+            initializeAudioControls();
+            loadNearbyAttractions();
+            initializeProgressTracking();
+            initializeRoutePlanning();
+            startLocationTracking();
+        });
+        
+        // 初始化导览地图
+        function initializeGuideMap() {
+            guideMap = L.map('guide-map').setView([26.8206, 30.8025], 6);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(guideMap);
+            
+            // 添加景点标记
+            attractions.forEach(attraction => {
+                const marker = L.marker(attraction.coordinates)
+                    .addTo(guideMap)
+                    .bindPopup(`
+                        <div class="p-3 max-w-xs">
+                            <img src="${attraction.image}" alt="${attraction.name}" class="w-full h-24 object-cover rounded mb-2">
+                            <h4 class="font-bold text-sm mb-1">${attraction.name}</h4>
+                            <p class="text-xs text-gray-600 mb-2">${attraction.description.substring(0, 80)}...</p>
+                            <button onclick="playAttractionAudio('${attraction.id}')" 
+                                    class="bg-orange-500 text-white px-3 py-1 rounded text-xs hover:bg-orange-600">
+                                🎙️ 播放介绍
+                            </button>
+                        </div>
+                    `);
+                
+                marker.attractionId = attraction.id;
+            });
+        }
+        
+        // 开始位置跟踪
+        function startLocationTracking() {
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        
+                        updateUserLocation(lat, lng);
+                        checkNearbyAttractions(lat, lng);
+                        updateGPSStatus('found', `📍 位置已更新`);
+                    },
+                    (error) => {
+                        console.log('位置获取失败:', error);
+                        updateGPSStatus('error', '📍 位置获取失败');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 30000
+                    }
+                );
+            } else {
+                updateGPSStatus('error', '📍 不支持定位功能');
+            }
+        }
+        
+        // 更新用户位置
+        function updateUserLocation(lat, lng) {
+            if (userLocationMarker) {
+                userLocationMarker.setLatLng([lat, lng]);
+            } else {
+                userLocationMarker = L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        className: 'user-location-marker',
+                        html: '<div style="background: #FF8C42; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); animation: pulse 2s infinite;"></div>',
+                        iconSize: [20, 20],
+                        iconAnchor: [10, 10]
+                    })
+                }).addTo(guideMap);
+            }
+            
+            // 更新当前位置信息
+            const nearestAttraction = findNearestAttraction(lat, lng);
+            if (nearestAttraction) {
+                document.getElementById('current-attraction').textContent = nearestAttraction.name;
+                document.getElementById('current-distance').textContent = `距离: ${Math.round(nearestAttraction.distance)}米`;
+                
+                // 检查是否应该自动播放
+                if (autoPlayEnabled && nearestAttraction.distance <= parseInt(document.getElementById('auto-play-distance').value)) {
+                    playAttractionAudio(nearestAttraction.id);
+                }
+            }
+        }
+        
+        // 查找最近的景点
+        function findNearestAttraction(lat, lng) {
+            let nearest = null;
+            let minDistance = Infinity;
+            
+            attractions.forEach(attraction => {
+                const distance = calculateDistance(lat, lng, attraction.coordinates[0], attraction.coordinates[1]);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearest = { ...attraction, distance: distance * 1000 }; // 转换为米
+                }
+            });
+            
+            return nearest;
+        }
+        
+        // 检查附近景点
+        function checkNearbyAttractions(lat, lng) {
+            const nearbyDistance = 1000; // 1公里内
+            const nearby = attractions.filter(attraction => {
+                const distance = calculateDistance(lat, lng, attraction.coordinates[0], attraction.coordinates[1]);
+                return distance <= nearbyDistance / 1000;
+            });
+            
+            updateNearbyAttractions(nearby);
+        }
+        
+        // 更新GPS状态
+        function updateGPSStatus(status, message) {
+            const statusElement = document.getElementById('gps-status');
+            const textElement = document.getElementById('location-text');
+            
+            statusElement.className = `status-indicator status-${status}`;
+            textElement.textContent = message;
+        }
+        
+        // 初始化音频控制
+        function initializeAudioControls() {
+            const playBtn = document.getElementById('guide-play-btn');
+            const pauseBtn = document.getElementById('guide-pause-btn');
+            const stopBtn = document.getElementById('guide-stop-btn');
+            const toggleAutoPlayBtn = document.getElementById('toggle-auto-play');
+            const centerUserBtn = document.getElementById('center-user-btn');
+            const showRouteBtn = document.getElementById('show-route-btn');
+            
+            playBtn.addEventListener('click', () => playCurrentAttractionAudio());
+            pauseBtn.addEventListener('click', () => speechSynthesis.pause());
+            stopBtn.addEventListener('click', () => speechSynthesis.cancel());
+            
+            toggleAutoPlayBtn.addEventListener('click', toggleAutoPlay);
+            centerUserBtn.addEventListener('click', centerOnUser);
+            showRouteBtn.addEventListener('click', toggleRouteDisplay);
+            
+            // 紧急联系和分享位置
+            document.getElementById('emergency-btn').addEventListener('click', showEmergencyContacts);
+            document.getElementById('share-location-btn').addEventListener('click', shareLocation);
+        }
+        
+        // 切换自动播放
+        function toggleAutoPlay() {
+            autoPlayEnabled = !autoPlayEnabled;
+            const btn = document.getElementById('toggle-auto-play');
+            
+            if (autoPlayEnabled) {
+                btn.textContent = '🎙️ 关闭自动播放';
+                btn.className = 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-600 transition-colors';
+            } else {
+                btn.textContent = '🎙️ 自动播放';
+                btn.className = 'bg-green-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-600 transition-colors';
+            }
+        }
+        
+        // 定位到用户位置
+        function centerOnUser() {
+            if (userLocationMarker) {
+                const latLng = userLocationMarker.getLatLng();
+                guideMap.setView([latLng.lat, latLng.lng], 15);
+            }
+        }
+        
+        // 切换路线显示
+        function toggleRouteDisplay() {
+            if (routeLine) {
+                guideMap.removeLayer(routeLine);
+                routeLine = null;
+            } else {
+                showRouteToNearestAttraction();
+            }
+        }
+        
+        // 显示到最近景点的路线
+        function showRouteToNearestAttraction() {
+            if (!userLocationMarker) return;
+            
+            const userLatLng = userLocationMarker.getLatLng();
+            const nearest = findNearestAttraction(userLatLng.lat, userLatLng.lng);
+            
+            if (nearest) {
+                const routeCoordinates = [
+                    [userLatLng.lat, userLatLng.lng],
+                    [nearest.coordinates[0], nearest.coordinates[1]]
+                ];
+                
+                routeLine = L.polyline(routeCoordinates, {
+                    color: '#FF8C42',
+                    weight: 4,
+                    opacity: 0.8,
+                    dashArray: '10, 5'
+                }).addTo(guideMap);
+                
+                guideMap.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
+            }
+        }
+        
+        // 播放当前景点音频
+        function playCurrentAttractionAudio() {
+            const currentAttraction = document.getElementById('current-attraction').textContent;
+            if (currentAttraction && currentAttraction !== '暂无') {
+                const attraction = attractions.find(a => a.name === currentAttraction);
+                if (attraction) {
+                    playAttractionAudio(attraction.id);
+                }
+            }
+        }
+        
+        // 播放景点音频
+        function playAttractionAudio(attractionId) {
+            const attraction = attractions.find(a => a.id === attractionId);
+            if (attraction) {
+                const language = document.getElementById('guide-language').value;
+                const speed = parseFloat(document.getElementById('guide-speed').value);
+                
+                speakText(attraction.audioText, language, speed);
+                
+                // 标记为已访问
+                if (!visitedAttractions.has(attractionId)) {
+                    visitedAttractions.add(attractionId);
+                    updateProgressTracking();
+                    checkAchievements();
+                }
+                
+                // 更新进度显示
+                updateAudioProgress();
+            }
+        }
+        
+        // 加载附近景点
+        function loadNearbyAttractions() {
+            const container = document.getElementById('nearby-attractions');
+            container.innerHTML = '<p class="text-gray-500 text-center col-span-full">正在加载附近景点...</p>';
+        }
+        
+        // 更新附近景点显示
+        function updateNearbyAttractions(nearby) {
+            const container = document.getElementById('nearby-attractions');
+            
+            if (nearby.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center col-span-full">附近暂无景点</p>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            nearby.forEach(attraction => {
+                const card = document.createElement('div');
+                card.className = 'nearby-card rounded-xl overflow-hidden shadow-lg cursor-pointer';
+                card.onclick = () => viewAttraction(attraction.id);
+                
+                const distance = Math.round(calculateDistance(
+                    userLocationMarker ? userLocationMarker.getLatLng().lat : 0,
+                    userLocationMarker ? userLocationMarker.getLatLng().lng : 0,
+                    attraction.coordinates[0], attraction.coordinates[1]
+                ) * 1000);
+                
+                card.innerHTML = `
+                    <img src="${attraction.image}" alt="${attraction.name}" class="w-full h-32 object-cover">
+                    <div class="p-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-semibold text-gray-800 text-sm">${attraction.name}</h3>
+                            <span class="text-xs text-orange-600 font-medium">${distance}m</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mb-2">${attraction.location}</p>
+                        <p class="text-xs text-gray-600 line-clamp-2">${attraction.description.substring(0, 80)}...</p>
+                        <button onclick="event.stopPropagation(); playAttractionAudio('${attraction.id}')" 
+                                class="mt-3 w-full bg-orange-500 text-white py-2 rounded-lg text-xs hover:bg-orange-600 transition-colors">
+                            🎙️ 播放介绍
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // 初始化进度跟踪
+        function initializeProgressTracking() {
+            updateProgressTracking();
+            initializeProgressChart();
+            loadAchievements();
+        }
+        
+        // 更新进度跟踪
+        function updateProgressTracking() {
+            const visitedCount = visitedAttractions.size;
+            const totalDistance = calculateTotalDistance();
+            const totalTime = Math.round((Date.now() - startTime) / (1000 * 60 * 60)); // 小时
+            
+            document.getElementById('visited-count').textContent = visitedCount;
+            document.getElementById('total-distance').textContent = totalDistance.toFixed(1);
+            document.getElementById('total-time').textContent = totalTime;
+            document.getElementById('achievements-count').textContent = unlockedAchievements.size;
+        }
+        
+        // 计算总距离
+        function calculateTotalDistance() {
+            // 简化的距离计算
+            return visitedAttractions.size * 1.2; // 假设每个景点平均1.2公里
+        }
+        
+        // 初始化进度图表
+        function initializeProgressChart() {
+            const chart = echarts.init(document.getElementById('progress-chart'));
+            
+            const option = {
+                title: {
+                    text: '游览进度',
+                    textStyle: { color: '#374151' }
+                },
+                tooltip: { trigger: 'axis' },
+                xAxis: {
+                    type: 'category',
+                    data: attractions.map(a => a.name.split(' ')[0])
+                },
+                yAxis: { type: 'value', max: 100 },
+                series: [{
+                    name: '完成度',
+                    type: 'bar',
+                    data: attractions.map(a => visitedAttractions.has(a.id) ? 100 : 0),
+                    itemStyle: {
+                        color: function(params) {
+                            return params.value > 0 ? '#D4A574' : '#e5e7eb';
+                        }
+                    }
+                }]
+            };
+            
+            chart.setOption(option);
+            
+            window.addEventListener('resize', () => chart.resize());
+        }
+        
+        // 加载成就
+        function loadAchievements() {
+            const grid = document.getElementById('achievements-grid');
+            grid.innerHTML = '';
+            
+            achievements.forEach(achievement => {
+                const isUnlocked = unlockedAchievements.has(achievement.id);
+                
+                const badge = document.createElement('div');
+                badge.className = `achievement-badge ${isUnlocked ? '' : 'opacity-30'}`;
+                badge.title = `${achievement.name}: ${achievement.description}`;
+                badge.innerHTML = achievement.icon;
+                
+                grid.appendChild(badge);
+            });
+        }
+        
+        // 检查成就
+        function checkAchievements() {
+            const visitedCount = visitedAttractions.size;
+            const totalDistance = calculateTotalDistance();
+            const totalTime = Math.round((Date.now() - startTime) / (1000 * 60 * 60));
+            
+            // 初次探索
+            if (visitedCount >= 1 && !unlockedAchievements.has('first-visit')) {
+                unlockAchievement('first-visit');
+            }
+            
+            // 文化探索者
+            if (visitedCount >= 3 && !unlockedAchievements.has('three-attractions')) {
+                unlockAchievement('three-attractions');
+            }
+            
+            // 埃及通
+            if (visitedCount >= attractions.length && !unlockedAchievements.has('all-attractions')) {
+                unlockAchievement('all-attractions');
+            }
+            
+            // 远行探索者
+            if (totalDistance >= 5 && !unlockedAchievements.has('long-distance')) {
+                unlockAchievement('long-distance');
+            }
+            
+            // 时间旅行者
+            if (totalTime >= 4 && !unlockedAchievements.has('time-master')) {
+                unlockAchievement('time-master');
+            }
+        }
+        
+        // 解锁成就
+        function unlockAchievement(achievementId) {
+            unlockedAchievements.add(achievementId);
+            loadAchievements();
+            updateProgressTracking();
+            
+            const achievement = achievements.find(a => a.id === achievementId);
+            if (achievement) {
+                showNotification(`🎉 获得新成就: ${achievement.name}!`);
+            }
+        }
+        
+        // 显示通知
+        function showNotification(message) {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-24 right-4 bg-green-500 text-white p-4 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // 显示动画
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // 隐藏动画
+            setTimeout(() => {
+                notification.style.transform = 'translateX(full)';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+        
+        // 更新音频进度
+        function updateAudioProgress() {
+            // 模拟音频进度
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 2;
+                updateProgressCircle(progress);
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    updateProgressCircle(0);
+                }
+            }, 100);
+        }
+        
+        // 更新进度圆环
+        function updateProgressCircle(percentage) {
+            const circle = document.getElementById('progress-circle');
+            const text = document.getElementById('progress-text');
+            
+            const circumference = 2 * Math.PI * 45;
+            const offset = circumference - (percentage / 100) * circumference;
+            
+            circle.style.strokeDashoffset = offset;
+            text.textContent = Math.round(percentage) + '%';
+        }
+        
+        // 初始化路线规划
+        function initializeRoutePlanning() {
+            const container = document.getElementById('route-options');
+            
+            // 生成推荐路线
+            const routes = [
+                {
+                    name: '经典路线',
+                    description: '包含最著名的金字塔和神庙',
+                    attractions: ['giza-pyramids', 'abu-simbel', 'valley-kings'],
+                    duration: '6-8小时',
+                    difficulty: '中等'
+                },
+                {
+                    name: '深度文化路线',
+                    description: '探索更多陵墓和壁画艺术',
+                    attractions: ['valley-kings', 'queen-valley', 'dendera-temple'],
+                    duration: '4-6小时',
+                    difficulty: '轻松'
+                },
+                {
+                    name: '全景路线',
+                    description: '覆盖所有主要景点',
+                    attractions: attractions.map(a => a.id),
+                    duration: '10-12小时',
+                    difficulty: '挑战'
+                }
+            ];
+            
+            routes.forEach((route, index) => {
+                const card = document.createElement('div');
+                card.className = 'nearby-card p-4 rounded-lg cursor-pointer';
+                card.onclick = () => selectRoute(route);
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-semibold text-gray-800">${route.name}</h4>
+                        <span class="text-xs px-2 py-1 rounded-full ${getDifficultyColor(route.difficulty)}">${route.difficulty}</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">${route.description}</p>
+                    <div class="flex justify-between text-xs text-gray-500">
+                        <span>📍 ${route.attractions.length} 个景点</span>
+                        <span>⏱️ ${route.duration}</span>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // 获取难度颜色
+        function getDifficultyColor(difficulty) {
+            switch (difficulty) {
+                case '轻松': return 'bg-green-100 text-green-800';
+                case '中等': return 'bg-yellow-100 text-yellow-800';
+                case '挑战': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+        
+        // 选择路线
+        function selectRoute(route) {
+            currentRoute = route;
+            
+            // 更新路线统计
+            document.getElementById('route-distance').textContent = `${(route.attractions.length * 1.5).toFixed(1)} 公里`;
+            document.getElementById('route-duration').textContent = route.duration;
+            document.getElementById('route-attractions').textContent = route.attractions.length + ' 个';
+            
+            // 在地图上显示路线
+            showRouteOnMap(route);
+            
+            showNotification(`已选择路线: ${route.name}`);
+        }
+        
+        // 在地图上显示路线
+        function showRouteOnMap(route) {
+            if (routeLine) {
+                guideMap.removeLayer(routeLine);
+            }
+            
+            const routeCoordinates = route.attractions.map(id => {
+                const attraction = attractions.find(a => a.id === id);
+                return [attraction.coordinates[0], attraction.coordinates[1]];
+            });
+            
+            if (userLocationMarker) {
+                const userLatLng = userLocationMarker.getLatLng();
+                routeCoordinates.unshift([userLatLng.lat, userLatLng.lng]);
+            }
+            
+            routeLine = L.polyline(routeCoordinates, {
+                color: '#FF8C42',
+                weight: 4,
+                opacity: 0.8,
+                dashArray: '10, 5'
+            }).addTo(guideMap);
+            
+            guideMap.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
+        }
+        
+        // 紧急联系
+        function showEmergencyContacts() {
+            const contacts = [
+                { name: '报警电话', number: '122', icon: '🚔' },
+                { name: '急救电话', number: '123', icon: '🚑' },
+                { name: '旅游热线', number: '126', icon: '🏛️' },
+                { name: '中国领事馆', number: '+20-2-2735-6764', icon: '🇨🇳' }
+            ];
+            
+            let contactList = contacts.map(c => `${c.icon} ${c.name}: ${c.number}`).join('\n');
+            alert(`紧急联系方式:\n\n${contactList}\n\n请保持冷静，及时求助。`);
+        }
+        
+        // 分享位置
+        function shareLocation() {
+            if (userLocationMarker && navigator.share) {
+                const latLng = userLocationMarker.getLatLng();
+                navigator.share({
+                    title: '我在埃及的位置',
+                    text: `我在埃及旅游，当前位置: ${latLng.lat.toFixed(6)}, ${latLng.lng.toFixed(6)}`,
+                    url: `https://maps.google.com/?q=${latLng.lat},${latLng.lng}`
+                });
+            } else {
+                alert('位置分享功能不可用');
+            }
+        }
+        
+        // 浮动导览按钮
+        document.getElementById('floating-guide-btn').addEventListener('click', function() {
+            if (userLocationMarker) {
+                centerOnUser();
+                
+                const nearest = findNearestAttraction(
+                    userLocationMarker.getLatLng().lat,
+                    userLocationMarker.getLatLng().lng
+                );
+                
+                if (nearest) {
+                    playAttractionAudio(nearest.id);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
